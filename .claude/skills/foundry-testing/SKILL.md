@@ -54,7 +54,13 @@ console. Browsers cache module scripts: after an update, reload; the build's ver
 - `Spellforge.move("lunar rapier", { token, target, hit: true })` runs an item's binding.
 - To test the real trigger, use the item from its actor (`item.system.activities.contents[0].use()`), with targets set
   (`token.setTarget(true, { releaseOthers: false })`). Close any dialog it opens; a pending dialog blocks everything after.
-- Lasting spells: check they start with concentration and end when it ends (delete the concentration effect).
+- Attacks: `activity.rollAttack({}, { configure: false }, { create: false })` fires `dnd5e.rollAttackV2` like a real roll.
+- A spell with a template (Spirit Guardians, Fireball…) waits in `use()` for the user to place it, so a scripted
+  `use()` never returns and `dnd5e.postUseActivity` never fires. Don't await it: press Escape to cancel the placement,
+  then call the binding yourself with the real context, e.g.
+  `Spellforge.move("spirit guardians", { activity, token, results: { effects: [concentrationEffect] } })`.
+- Lasting spells: check the flag lands (`concentration.getFlag("spellforge", "lasting")`), the effect runs, and it ends
+  when concentration does (delete the concentration effect, which also cleans up after your test).
 - Don't take control of player-owned tokens or move tokens the user cares about; put test tokens on a test scene.
 - Don't aim attacks at friendly NPCs the user likes (see the effect-designer lessons).
 - Keep each browser evaluate under ~15 s; long waits time out. Wait in a loop of short calls instead.
