@@ -95,10 +95,10 @@ effect has a demo. Then each demo is played on a stepped clock: it fails on any 
   },
   perf: {
     group: 'verify', args: '[<effect>[:<demo>] …]', min: 0, run: checks.perf,
-    summary: 'frame time of each demo on the real GPU, against the 60 fps budget',
-    about: 'A laptop-sized window at retina density, real clock: median and p95 frame time over 1.5 s of each demo. Fails over --budget. Numbers vary between machines: compare against a known-cheap effect in the same run.',
-    options: { budget: o('number', 'ms', 'max p95 frame time', '16.7'), size: o('size', 'WxH', 'window', '1440x900'), scale: o('number', 'n', 'device pixel ratio', '2') },
-    prints: '✓/✗ per demo with median and p95. Exit 1 if any is over budget. --json: { ok, budget, results }',
+    summary: 'what each frame of each demo costs (CPU + GPU), against a share of the 60 fps budget',
+    about: 'A laptop-sized window at retina density on the real GPU. Steps each demo frame by frame over its whole life and waits for the GPU after each frame, so it times the work, not vsync. Fails a demo whose p95 frame is over --budget (Foundry needs the rest of the 16.7 ms). Numbers vary between machines: compare against a known-cheap effect in the same run.',
+    options: { budget: o('number', 'ms', 'max p95 frame cost of the 3D layers', '6'), size: o('size', 'WxH', 'window', '1440x900'), scale: o('number', 'n', 'device pixel ratio', '2') },
+    prints: '✓/✗ per demo with median, p95 and max frame cost. Exit 1 if any is over budget. --json: { ok, budget, results }',
     examples: ['bun sf perf stormOfRadiance fireball'],
   },
   build: {

@@ -36,7 +36,7 @@ bun sf render <effect>[:<demo>] --at 600      # one exact moment (PNG)
 bun sf film <effect>[:<demo>] [--times 100,300,600,1200]   # the effect over time: one contact sheet
 bun sf clip <effect>[:<demo>] [--out x.webp]  # a video (mp4, or animated WebP)
 bun sf test [<effect> …]                      # play demos headless: errors, blank, leaks; bindings; source rules
-bun sf perf [<effect> …]                      # GPU frame time vs 60 fps
+bun sf perf [<effect> …]                      # CPU+GPU cost per frame, p95 ≤ 6 ms
 ```
 
 `<demo>` is an index or a label (`fireball:cold`, `strike:"rapier 2"`). Images go to `./sf-out/`. Films and renders
@@ -60,7 +60,7 @@ when you're done.
 4. **Bind** it to the item in `module/scripts/foundry/moves.js` with a helper from `foundry/bindings.js`
    (`weapon`, `projectile`, `onTargets`, `atTemplate`, `onSelf`, `aura`, `concentration`), or a custom handler tagged
    with `.effects`.
-5. **Check.** `bun sf test` passes; `bun sf perf <effect>` holds 60 fps for heavy ones.
+5. **Check.** `bun sf test` passes; `bun sf perf <effect>` stays within budget (p95 ≤ 6 ms per frame; today's effects sit at 1.5–3.5 ms). Anything with lots of particles, big additive quads or a full-screen pass: run it. Not in CI: the runners have no GPU.
 6. **Show** the film/clip and the lab link; then, if they want it at the table, the foundry-testing skill.
 
 ## Rules of the code

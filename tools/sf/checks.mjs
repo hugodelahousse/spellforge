@@ -77,28 +77,51 @@ export async function test({ pos, opt, log }) {
   return { ok: passed === results.length, passed, total: results.length, results, exitCode: passed === results.length ? 0 : 1 };
 }
 
+/**
+ * sf perf: what each frame of an effect costs, CPU + GPU, across its whole life. Steps the frozen lab clock one 60 fps
+ * frame at a time and blocks on the GPU after each (a 1-pixel readPixels per layer), so the time is the work itself,
+ * not the display's vsync. Fails a demo whose p95 frame goes over --budget ms: Foundry needs the rest of the 16.7 ms
+ * for itself (the map, tokens, lighting).
+ */
 export async function perf({ pos, opt, log }) {
-  const budget = Number(opt.budget || 16.7);
+  const budget = Number(opt.budget || 6);
   const s = await session({ gpu: true });
   const out = [];
   try {
-    const page = await openLab(s, { size: opt.size || '1440x900', scale: Number(opt.scale || 2), frozen: false });
+    const page = await openLab(s, { size: opt.size || '1440x900', scale: Number(opt.scale || 2) });
+    await page.evaluate(() => {
+      globalThis.__sfFrames = (n, until) => {
+        const E = globalThis.__sfEngine, px = new Uint8Array(4), times = [];
+        for (let i = 0; i < n && (!until || until()); i++) {
+          const t0 = performance.now();
+          lab.step(1000 / 60, 1000 / 60);
+          for (const L of Object.values(E.layers)) { const gl = L.renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+          times.push(performance.now() - t0);
+        }
+        return times;
+      };
+    });
+    await page.evaluate(async () => { globalThis.__sfEngine = (await import('/module/scripts/engine/engine.js')).getEngine(); });
+    const stats = (t) => { t = [...t].sort((a, b) => a - b); return { median: t[t.length >> 1] ?? 0, p95: t[Math.floor(t.length * 0.95)] ?? 0, max: t[t.length - 1] ?? 0, frames: t.length }; };
+    log(`budget ${budget} ms per frame (p95) for the 3D layers · ${opt.size || '1440x900'} @${opt.scale || 2}x`);
     const list = await effectsOf(page);
     const demos = resolveDemos(list, pos.length ? pos : list.map((e) => e.id));
     for (const d of demos) {
-      const r = await page.evaluate(async ({ id, demo, lasting }) => {
+      const t = await page.evaluate(async ({ id, demo, lasting }) => {
         lab.clear(); await lab.play(id, demo); await lab.settle();
-        const times = []; let last = performance.now();
-        await new Promise((done) => { const t0 = last; (function f() { const n = performance.now(); times.push(n - last); last = n; if (n - t0 < 1500) requestAnimationFrame(f); else done(); })(); });
-        if (lasting) await lab.play(id, demo);
-        times.sort((a, b) => a - b);
-        return { median: times[times.length >> 1], p95: times[Math.floor(times.length * 0.95)] };
+        __sfFrames(2);                                         // first frames compile shaders: a one-off, not the steady cost
+        const times = __sfFrames(lasting ? 180 : 600, () => lab.alive());
+        if (lasting) { await lab.play(id, demo); times.push(...__sfFrames(240, () => lab.alive())); }
+        lab.clear();
+        return times;
       }, d);
+      const r = stats(t);
       const ok = r.p95 <= budget;
       out.push({ effect: d.id, demo: d.label, ok, ...r });
-      log(`${ok ? '✓' : '✗'} ${`${d.id} · ${d.label}`.padEnd(40)} median ${r.median.toFixed(1)} ms   p95 ${r.p95.toFixed(1)} ms`);
+      log(`${ok ? '✓' : '✗'} ${`${d.id} · ${d.label}`.padEnd(40)} median ${r.median.toFixed(2).padStart(5)}   p95 ${r.p95.toFixed(2).padStart(5)}   max ${r.max.toFixed(2).padStart(6)} ms  (${r.frames} frames)`);
     }
   } finally { await s.close(); }
   const ok = out.every((r) => r.ok);
+  log(`${out.filter((r) => r.ok).length}/${out.length} within ${budget} ms`);
   return { ok, budget, results: out, exitCode: ok ? 0 : 1 };
 }
