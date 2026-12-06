@@ -25,6 +25,11 @@ fx({ at, aim, follow, cap, duration | lasting: true,
 One-shots stop ticking after `duration` and end when their particles and meshes are gone. `follow: token` keeps it on
 a moving token.
 
+Particles: `p.emit(pos, vel, color, { size, life, drag, gravity, twinkle, star })` for anything that moves or fades;
+`p.hold(pos, color, { size, star })` every tick for a light that stays put (glowing eyes, a halo, a lamp). Don't fake a
+steady glow by re-emitting points with a tiny `life`: they fade in and out within the frame, so they look half as
+bright in films (30 fps) as in Foundry (60 fps).
+
 ## engine/kit.js: the common shapes
 
 | helper | for |

@@ -31,7 +31,7 @@ export class Particles {
     this.c = new Float32Array(capacity * 3); this.s = new Float32Array(capacity); this.a = new Float32Array(capacity);
     this.age = new Float32Array(capacity); this.life = new Float32Array(capacity).fill(-1);
     this.size0 = new Float32Array(capacity); this.drag = new Float32Array(capacity); this.grav = new Float32Array(capacity);
-    this.twinkle = new Uint8Array(capacity); this.shape = new Float32Array(capacity);
+    this.twinkle = new Uint8Array(capacity); this.shape = new Float32Array(capacity); this.held = new Uint8Array(capacity);
     const g = this.geometry = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.p, 3));
     g.setAttribute("aColor", new THREE.BufferAttribute(this.c, 3));
@@ -49,6 +49,17 @@ export class Particles {
     const i = this.next; this.next = (this.next + 1) % this.n;
     this.p.set(pos, i * 3); this.v.set(vel, i * 3); this.c.set(color, i * 3);
     this.size0[i] = size; this.life[i] = life; this.age[i] = 0; this.drag[i] = drag; this.grav[i] = gravity; this.twinkle[i] = twinkle ? 1 : 0; this.shape[i] = star ? 1 : 0;
+    this.held[i] = 0;
+    return i;
+  }
+
+  /**
+   * A steady light for this frame only: full strength and size at `pos`, gone next frame. Call it every tick for a
+   * glow that holds (eyes, a halo, a lamp). Unlike re-emitting short-lived points, it looks the same at any frame rate.
+   */
+  hold(pos, color, { size = 0.5, star = false } = {}) {
+    const i = this.emit(pos, [0, 0, 0], color, { size, life: 1, star });
+    this.held[i] = 1;
   }
 
   /** Step `dt` seconds. Returns how many points are still alive. */
@@ -56,6 +67,10 @@ export class Particles {
     let alive = 0;
     for (let i = 0; i < this.n; i++) {
       if (this.life[i] < 0) { this.a[i] = 0; continue; }
+      if (this.held[i]) {   // hold(): drawn for the frame it was made in, then dropped
+        if (this.held[i]++ > 1) { this.life[i] = -1; this.a[i] = 0; this.held[i] = 0; continue; }
+        alive++; this.a[i] = 1; this.s[i] = this.size0[i]; continue;
+      }
       const age = (this.age[i] += dt), k = age / this.life[i];
       if (k >= 1) { this.life[i] = -1; this.a[i] = 0; continue; }
       alive++;
