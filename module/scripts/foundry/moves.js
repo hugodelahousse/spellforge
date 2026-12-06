@@ -59,7 +59,13 @@ const stormOfRadiance = concentration("stormOfRadiance", ({ token, results }) =>
 
 /** Crashing Tide used without an attack: seawater bursts at its template, or around Marxim. */
 const seawater = tag(({ token, results }) => play("seawaterBurst", { at: xy(templatesOf(results)[0] ?? centerOf(token)) }), ["seawaterBurst"]);
-const massHealing = tag(({ token }) => play("massHealing", { caster: token, targets: game.user.targets.size ? [...game.user.targets] : [token] }), ["massHealing"]);
+/** Yashid's mass heals: whoever the player targeted (else himself). Mass Cure Wounds swells from its template's centre, or from him. */
+const healed = token => game.user.targets.size ? [...game.user.targets] : [token];
+const massHealingWord = tag(({ token }) => play("massHealingWord", { caster: token, targets: healed(token) }), ["massHealingWord"]);
+const massCureWounds = tag(({ token, results }) => {
+  const t = templatesOf(results)[0];
+  play("massCureWounds", { caster: token, at: t ? xy(t) : centerOf(token), radius: t?.distance || 30, targets: healed(token) });
+}, ["massCureWounds"]);
 
 const onTarget = (effect, range) => concentration(effect, ({ token }) => { const t = targetsOr(token, range)[0]; return t ? { target: t } : null; });
 
@@ -67,6 +73,7 @@ export const MOVES = {
   // Fenwick (Fenwick's Festive Fireworks is handled on its own: foundry/fireworks.js)
   "fireball":          { use: atTemplate("fireball", { more: ({ activity }) => ({ element: damageTypeOf(activity) }) }) },
   "wall of force":     { use: wallOfForce },
+  "dispel magic":      { use: onTargets("dispelMagic", { range: 120, fallback: true }) },
 
   // Legoless
   "eldritch blast":    { attack: eldritchVolley },
@@ -90,13 +97,16 @@ export const MOVES = {
   "divine smite":      { use: onTargets("divineSmite", { fallback: true }) },
   "blinding smite":    { use: onTarget("blindingSmite", 5) },   // concentration; a save ends the spell (one target)
   "shining smite":     { use: onTarget("shiningSmite", 5) },
+  "aura of purity":    { use: aura("auraOfPurity", { radius: 30 }) },
+  "circle of power":   { use: aura("circleOfPower", { radius: 30 }) },
 
   // Yashid
   "spirit guardians":  { use: aura("spiritGuardians", { radius: 15 }) },
   "guiding bolt":      { attack: projectile("guidingBolt") },
   "sacred flame":      { use: onTargets("sacredFlame", { range: 60, as: "to" }) },
-  "mass healing word": { use: massHealing },
-  "mass cure wounds":  { use: massHealing }
+  "mass healing word": { use: massHealingWord },
+  "mass cure wounds":  { use: massCureWounds },
+  "flame strike":      { use: atTemplate("flameStrike") }
 };
 
 /** The move for an item: exact name first, then a key the name contains. */

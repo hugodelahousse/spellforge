@@ -27,8 +27,11 @@ world run by another GM is off limits (don't install, enable or change anything 
 ## Getting a build there
 
 Release builds install from the manifest
-`https://github.com/hugodelahousse/spellforge/releases/latest/download/module.json`. For a build that isn't released,
-ask before publishing anything: `bun sf release` goes to every user.
+`https://github.com/hugodelahousse/spellforge/releases/latest/download/module.json`. `bun sf release` goes to every
+user: only with the user's say-so. For a build that isn't released, publish this workspace's pre-release:
+`bun sf release --pre` (tag `pre-<branch>`, never "latest", so no user gets it; the user has allowed this without
+asking). Install the manifest URL it prints; running it again replaces the build, and the world updates to it. Delete
+it once the branch is merged (`gh release delete pre-<branch> --cleanup-tag`).
 
 Drive the browser (Playwright, or the preview tools) on `FOUNDRY_URL`. From a game page, the flow is:
 
