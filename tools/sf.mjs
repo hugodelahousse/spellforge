@@ -112,10 +112,14 @@ effect has a demo. Then each demo is played on a stepped clock: it fails on any 
   release: {
     group: 'ship', args: '', min: 0, max: 0, run: release,
     summary: 'build, then publish a GitHub release (installs update from releases/latest)',
-    about: 'Needs the gh CLI with push access. CI runs this on every push to main (.github/workflows/release.yml), so you rarely run it yourself.',
-    options: { notes: o('string', 'text', 'release notes'), target: o('string', 'ref', 'commit or branch the tag points at', 'main'), 'dry-run': o('bool', null, 'build, say what would be released, publish nothing') },
-    prints: 'the release URL and manifest URL. --json: { version, tag, url, released }',
-    examples: ['bun sf release --dry-run'],
+    about: 'Needs the gh CLI with push access. CI runs this on every push to main (.github/workflows/release.yml), so you rarely run it yourself.\n\n'
+      + '--pre: a pre-release for this workspace (branch), to try a build in Foundry before it ships. It lives under its own tag (pre-<branch>) '
+      + 'and installs from its own manifest URL; releases/latest skips pre-releases, so no user gets it. Running it again replaces the build in place, '
+      + 'and a world that installed it updates to it. Delete it when the branch is merged: gh release delete pre-<branch> --cleanup-tag.',
+    options: { notes: o('string', 'text', 'release notes'), target: o('string', 'ref', 'commit or branch the tag points at', 'main'), 'dry-run': o('bool', null, 'build, say what would be released, publish nothing'),
+      pre: o('bool', null, 'a pre-release for this workspace, not a release'), name: o('string', 'name', 'the pre-release\'s workspace name', 'the git branch') },
+    prints: 'the release URL and manifest URL. --json: { version, tag, url, manifestUrl, released }',
+    examples: ['bun sf release --dry-run', 'bun sf release --pre'],
   },
   site: {
     group: 'ship', args: '', min: 0, max: 0, run: site,

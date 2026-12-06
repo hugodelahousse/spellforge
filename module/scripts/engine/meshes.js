@@ -435,3 +435,21 @@ export function pillar({ radius = 0.6, height = 4, color = 0xffffff, color2 = nu
   };
   return g;
 }
+
+/**
+ * A one-off shader quad for an effect's own look, `size` squares across (or [w, h]), lying flat at height `z`.
+ * `frag` is a full GLSL `void main()` with COMMON's helpers (hash, noise, fbm, vborder, seg, zig, life()) and the
+ * uniforms uT, uLife, uSeed, uFade, uColor, uColor2 plus any in `uniforms`; varying vUv (0..1). Additive light unless
+ * `additive: false` (then write premultiplied colour). `ground: true` draws it in the ground layer, under the tokens.
+ * Write gl_FragColor yourself and discard below ~0.002 alpha.
+ */
+export function shaderMesh(frag, { size = 2, z = 0.02, additive = true, ground = false, air = false, life = 1, color = 0xffffff, color2 = null, uniforms = {} } = {}) {
+  const mat = custom(frag, { additive, life, uniforms });
+  mat.uniforms.uColor.value.set(color); mat.uniforms.uColor2.value.set(color2 ?? color);
+  const m = new THREE.Mesh(QUAD, mat);
+  const [w, h] = Array.isArray(size) ? size : [size, size];
+  m.scale.set(w, h, 1); m.position.z = z; m.frustumCulled = false;
+  if (ground) { m.userData.ground = true; addLightOnGround(m); }
+  if (air) m.userData.air = true;
+  return driven(m, life);
+}

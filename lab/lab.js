@@ -28,7 +28,7 @@ function applyCamera() {
   world.style.transform = tokenLayer.style.transform = `translate(${innerWidth / 2 - x * s}px, ${innerHeight / 2 - y * s}px) scale(${s})`;
   zoomInput.value = s; zoomLabel.textContent = s.toFixed(2);
 }
-const setZoom = s => { canvas.stage.scale.x = canvas.stage.scale.y = Math.min(3, Math.max(0.4, s)); };
+const setZoom = s => { canvas.stage.scale.x = canvas.stage.scale.y = Math.min(3, Math.max(0.25, s)); };
 function look(x, y, s) { canvas.stage.pivot.x = x; canvas.stage.pivot.y = y; if (s) setZoom(s); applyCamera(); }
 
 let drag = null;
@@ -108,8 +108,12 @@ function pointsOf(v, out = []) {
   return out;
 }
 function frame(data) {
-  const ps = pointsOf(data);
+  let ps = pointsOf(data);
   if (!ps.length) return;
+  if (Number.isFinite(data.radius)) {   // an area (radius in ft): frame all of it, not just its centre
+    const r = data.radius / 5 * canvas.grid.size;
+    ps = ps.flatMap(p => [{ x: p.x - r, y: p.y - r }, { x: p.x + r, y: p.y + r }]);
+  }
   const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
   // the visible area: left of the panel when it sits on the right (wide screens), the whole window otherwise
   const panel = document.getElementById("panel").getBoundingClientRect();
