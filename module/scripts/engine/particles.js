@@ -2,7 +2,7 @@
  * A pool of soft additive points (sparks, stars, motes) with simple physics: velocity, drag, gravity, fade.
  * Sizes are in move-space units, with perspective. Every effect owns one pool; the engine shares the material.
  */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 
 /** Soft round additive points; aShape 1 draws a four-pointed star instead of a disc. */
 export function pointsMaterial() {

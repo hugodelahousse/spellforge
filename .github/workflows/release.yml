@@ -39,7 +39,7 @@ jobs:
           PW_CHANNEL: chrome
         run: bun sf test
       - name: Build and release
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun sf release --target ${{ github.sha }}

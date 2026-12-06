@@ -53,8 +53,8 @@ when you're done.
 1. **Brief.** What the table said, who uses it, how it's triggered (attack roll per target? on use? concentration?).
    Write the one line that makes it distinct.
 2. **Scaffold.** `bun sf new <id> --kind …` (or extend an existing family's file). Add demos for each variant that
-   matters (hit and miss, each element, each weapon move) using the lab roles `caster`, `target`, `target2`, `ally`,
-   `ally2`.
+   matters (hit and miss, each element, each weapon move) using the lab roles `caster`, `foe` (adjacent: melee), `target`, `target2` (at
+   range), `ally`, `ally2`.
 3. **Build** with the kit ([references/kit.md](references/kit.md)). Iterate with `film` until it reads well at a glance,
    then `clip` for motion.
 4. **Bind** it to the item in `module/scripts/foundry/moves.js` with a helper from `foundry/bindings.js`
@@ -70,7 +70,7 @@ when you're done.
 - Lasting effects return a handle with `end()`; `fx({ lasting: true })` and `area()` do this, and fade over 0.7 s.
 - Dispose what you create: add meshes with `ctx.add(mesh)`; push extra materials / geometries to `ctx.mats` / `ctx.geos`.
 - A new model: `tools/blender/models.py` (add a `build_<name>` and export to `module/assets/models/<name>.glb`).
-- Needs more of three.js? Add the export to `tools/three/entry.js`, then `bun sf vendor`.
+- three.js comes from jsDelivr through `engine/three.js` (all of it: import what you need from there). Don't vendor it.
 
 ## After the user reacts
 

@@ -215,6 +215,6 @@ defineEffect("strike", strike, {
   // a function: weapons defined in other files (after this one) get demos too
   demos: () => Object.keys(WEAPONS).flatMap(weapon => WEAPONS[weapon].moves.map((_, variant) => ({
     label: `${weapon} ${variant + 1}`,
-    args: lab => ({ weapon, variant, from: lab.at("caster"), to: lab.at("target"), impact: DEMO_IMPACT[weapon] ?? "force", shake: 4 })
-  })).concat([{ label: `${weapon} miss`, args: lab => ({ weapon, from: lab.at("caster"), to: lab.at("target"), aim: lab.aim("caster", "target") + 28 }) }]))
+    args: lab => ({ weapon, variant, from: lab.at("caster"), to: lab.at("foe"), impact: DEMO_IMPACT[weapon] ?? "force", shake: 4 })
+  })).concat([{ label: `${weapon} miss`, args: lab => ({ weapon, from: lab.at("caster"), to: lab.at("foe"), aim: lab.aim("caster", "foe") + 28 }) }]))
 });

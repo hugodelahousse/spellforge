@@ -8,7 +8,7 @@
  *     group        where the lab lists it (a character, or a kind: "Weapons", "Impacts")
  *     demos        [{ label, args: lab => data, lasting? }] (or a function returning them): how the lab (and `bun sf film/test`) plays it. `lab` gives
  *                  lab.token(role) (a token-like) and lab.at(role, dx, dy) (a canvas point, dx/dy in squares) for the
- *                  roles caster, target, target2, ally, ally2. Every effect needs at least one demo: `bun sf test`
+ *                  roles caster, foe (adjacent: melee), target, target2 (at range), ally, ally2. Every effect needs at least one demo: `bun sf test`
  *                  plays them all.
  *
  *   defineImpact("stars", fn)  a kind of blow landing (weapon strikes and spells call impact({ kind, at, size }))

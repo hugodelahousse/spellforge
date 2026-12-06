@@ -82,7 +82,7 @@ export async function clip({ pos, opt, log }) {
       if (i) await page.evaluate((ms) => lab.step(ms), 1000 / fps);
       await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(4, '0')}.png`) });
     }
-    if (webp) execFileSync('img2webp', ['-loop', '0', '-lossy', '-q', '80', '-d', String(Math.round(1000 / fps)), ...fs.readdirSync(tmp).sort().map((f) => path.join(tmp, f)), '-o', out], { stdio: 'ignore' });
+    if (webp) execFileSync('img2webp', ['-loop', '0', '-lossy', '-q', String(Math.round(Number(opt.quality || 0.92) * 100)), '-d', String(Math.round(1000 / fps)), ...fs.readdirSync(tmp).sort().map((f) => path.join(tmp, f)), '-o', out], { stdio: 'ignore' });
     else execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(tmp, 'f%04d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', out]);
     const pageErrors = await errorsOf(page);
     log(`${out}  (${n} frames, ${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);

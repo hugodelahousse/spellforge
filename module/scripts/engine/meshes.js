@@ -10,7 +10,7 @@
  * Add them to an effect with ctx.add(mesh, delay) (fx.js). `ground: true` meshes are markings on the floor, drawn in
  * the ground layer under the tokens; `air: true` ones are normally blended above the tokens; the rest are additive light.
  */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 
 /* ---------------- geometry ---------------- */
 

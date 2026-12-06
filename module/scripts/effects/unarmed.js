@@ -146,11 +146,11 @@ export function stepOfTheWind({ token }) {
 const STYLES = ["spectral", "real", "force"];
 defineEffect("unarmedStrike", unarmedStrike, {
   title: "Unarmed Strike", group: "Elandar",
-  demos: STYLES.map(style => ({ label: style, args: lab => ({ from: lab.at("caster"), to: lab.at("target"), style }) }))
-    .concat([{ label: "miss", args: lab => ({ from: lab.at("caster"), to: lab.at("target", 0.4, 0.6), hit: false }) }])
+  demos: STYLES.map(style => ({ label: style, args: lab => ({ from: lab.at("caster"), to: lab.at("foe"), style }) }))
+    .concat([{ label: "miss", args: lab => ({ from: lab.at("caster"), to: lab.at("foe", 0.3, 0.5), hit: false }) }])
 });
 defineEffect("flurryOfBlows", flurryOfBlows, {
   title: "Flurry of Blows", group: "Elandar",
-  demos: STYLES.map(style => ({ label: style, args: lab => ({ from: lab.at("caster"), to: lab.at("target"), style }) }))
+  demos: STYLES.map(style => ({ label: style, args: lab => ({ from: lab.at("caster"), to: lab.at("foe"), style }) }))
 });
 defineEffect("stepOfTheWind", stepOfTheWind, { title: "Step of the Wind", group: "Elandar", demos: [{ args: lab => ({ token: lab.token("caster") }) }] });

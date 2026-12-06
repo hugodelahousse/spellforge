@@ -3,7 +3,7 @@
  *
  * Units: effects work in "move space" (1 = one grid square, +z up toward the camera). Feet become squares with sq().
  */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 
 export const TAU = Math.PI * 2;
 export const D2R = Math.PI / 180;

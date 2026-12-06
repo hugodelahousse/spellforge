@@ -12,14 +12,14 @@ It holds the workflow, the authoring kit, and the lessons from every effect so f
 
 ```
 module/                    the Foundry module, shipped as-is (module.json, assets/models/*.glb, scripts/)
-  scripts/engine/          the 3D engine and the authoring kit. No Foundry: runs in the lab too
+  scripts/engine/          the 3D engine and the authoring kit. No Foundry: runs in the lab too. three.js comes from
+                           a CDN (engine/three.js), never bundled
   scripts/effects/         one file per effect (or per small family), each registering itself with defineEffect()
   scripts/foundry/         everything that touches Foundry or dnd5e: hooks glue, socket, concentration, item bindings
   scripts/main.js          the entry: hooks and the public API (globalThis.Spellforge)
 lab/                       a fake Foundry canvas that plays every effect's demos (bun sf serve)
 tools/sf.mjs, tools/sf/    the CLI
 tools/blender/             the scripts that make assets/models/*.glb
-tools/three/entry.js       the slice of three.js bundled into module/scripts/vendor/three-lite.js (bun sf vendor)
 ```
 
 ## Invariants
@@ -43,6 +43,8 @@ tools/three/entry.js       the slice of three.js bundled into module/scripts/ven
 ## Releases
 
 `bun sf build` makes `dist/spellforge.zip` + `dist/module.json` (date version, cache-busted script URLs).
-`bun sf release` publishes them as a GitHub release; CI does this on push to `main`. Foundry installs from
+`bun sf release` publishes them as a GitHub release; CI does this on push to `main` (after `bun sf test` passes).
+The lab is also the online preview: `bun sf site` builds it, and `.github/workflows/pages.yml` deploys it to
+https://hugodelahousse.github.io/spellforge/ on push to `main`. The README's clips are `bun sf clip … --out media/<name>.webp`. Foundry installs from
 `https://github.com/hugodelahousse/spellforge/releases/latest/download/module.json`, so every release reaches it as an
 update.

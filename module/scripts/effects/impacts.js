@@ -91,6 +91,6 @@ export const dizzy = defineEffect("dizzy", ({ token, duration = 2500 }) => {
     },
     dispose() { parts.dispose(); }
   });
-}, { title: "Dizzy", group: "Impacts", demos: [{ args: lab => ({ token: lab.token("target") }) }] });
+}, { title: "Dizzy", group: "Impacts", demos: [{ args: lab => ({ token: lab.token("foe") }) }] });
 
 export { impact };

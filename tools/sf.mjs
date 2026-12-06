@@ -7,8 +7,8 @@ import * as views from './sf/views.mjs';
 import * as checks from './sf/checks.mjs';
 import { serve } from './sf/serve.mjs';
 import { build, release } from './sf/build.mjs';
-import { vendor } from './sf/vendor.mjs';
 import { newEffect } from './sf/scaffold.mjs';
+import { site } from './sf/site.mjs';
 import { session, openLab, effectsOf } from './sf/lib.mjs';
 
 const o = (type, arg, help, def) => ({ type, arg, help, def });
@@ -78,7 +78,7 @@ Then prints the line to add to foundry/moves.js to fire it from an item.`,
     group: 'design', args: '<effect>[:<demo>]', min: 1, max: 1, run: views.clip,
     summary: 'a video of an effect (mp4, or an animated WebP with an .webp --out)',
     about: 'Stepped frames at --fps for --duration, encoded with ffmpeg (H.264 .mp4) or img2webp (.webp, plays inline on GitHub).',
-    options: { fps: o('number', 'n', 'frames per second', '30'), duration: o('number', 'ms', 'length', '2500'), ...SHOT, size: o('size', 'WxH', 'viewport', '800x500') },
+    options: { fps: o('number', 'n', 'frames per second', '30'), duration: o('number', 'ms', 'length', '2500'), quality: o('number', '0-1', 'WebP quality (dark gradients like scorch marks block up below ~0.9)', '0.92'), ...SHOT, size: o('size', 'WxH', 'viewport', '800x500') },
     prints: 'the file, frames and size. --json: { file, effect, demo, frames, bytes, pageErrors }',
     examples: ['bun sf clip fireball:fire', 'bun sf clip stormOfRadiance --duration 4000 --out media/storm.webp'],
   },
@@ -117,12 +117,13 @@ effect has a demo. Then each demo is played on a stepped clock: it fails on any 
     prints: 'the release URL and manifest URL. --json: { version, tag, url, released }',
     examples: ['bun sf release --dry-run'],
   },
-  vendor: {
-    group: 'ship', args: '', min: 0, max: 0, run: vendor,
-    summary: 'rebuild the tree-shaken three.js (module/scripts/vendor/three-lite.js)',
-    about: 'Bundles tools/three/entry.js (the three.js classes the module uses) with esbuild. Add an export there when an effect needs more of three.',
-    options: {}, prints: 'the file, three version and size. --json: { file, three, bytes }',
-    examples: ['bun sf vendor'],
+  site: {
+    group: 'ship', args: '', min: 0, max: 0, run: site,
+    summary: 'the lab as a static site (the online preview, deployed to GitHub Pages by CI)',
+    about: 'Writes the lab at the root of --dir and the module beside it, so it runs from any static host. .github/workflows/pages.yml deploys it on push to main.',
+    options: { dir: o('string', 'folder', 'output folder', './_site') },
+    prints: 'the folder. --json: { dir }',
+    examples: ['bun sf site && bunx serve _site'],
   },
   serve: {
     group: 'run', args: '', min: 0, max: 0, run: serve,

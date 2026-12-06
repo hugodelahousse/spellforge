@@ -8,7 +8,7 @@ function lint() {
   const problems = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   for (const f of walk(path.join(moduleDir, 'scripts'))) {
-    if (!f.endsWith('.js') || f.includes(`${path.sep}vendor${path.sep}`)) continue;
+    if (!f.endsWith('.js')) continue;
     const rel = path.relative(root, f), src = fs.readFileSync(f, 'utf8');
     const layer = rel.split(path.sep)[2];
     if ((layer === 'engine' || layer === 'effects') && /\b(game|Hooks|ui|CONST|foundry)\.\w/.test(src.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')))

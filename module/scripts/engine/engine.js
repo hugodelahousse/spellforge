@@ -11,12 +11,14 @@
  * What the engine needs from Foundry is small and faked by the lab: canvas.grid.size, canvas.stage.scale / pivot,
  * canvas.app.ticker, a #board element. Nothing renders while no effect is alive.
  */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 import { Particles, pointsMaterial } from "./particles.js";
 import { D2R } from "./math.js";
 
 export const MODULE = "spellforge";
-const MODELS = `modules/${MODULE}/assets/models`;
+let MODELS = `modules/${MODULE}/assets/models`;   // where Foundry serves the module's models
+/** Load models from somewhere else (the lab and the online preview serve them from the repo). */
+export function setModelBase(url) { MODELS = String(url).replace(/\/$/, ""); }
 
 /** The engine's time source. Foundry uses real time; the lab swaps it to freeze, step or slow down effects. */
 export const clock = { now: () => performance.now() };

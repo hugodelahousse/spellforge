@@ -47,6 +47,7 @@ zoomInput.addEventListener("input", () => setZoom(Number(zoomInput.value)));
 
 const ROLES = {
   caster:  { name: "Caster",   x: 1000, y: 1000, c: "#b46bff", bg: "#3b2a58" },
+  foe:     { name: "Foe",      x: 1100, y: 1000, c: "#d0a040", bg: "#5a4420" },   // in melee reach of the caster
   target:  { name: "Target",   x: 1400, y: 950,  c: "#e0574a", bg: "#5a2620" },
   target2: { name: "Target 2", x: 1500, y: 1250, c: "#e08a4a", bg: "#5a3a20" },
   ally:    { name: "Ally",     x: 850,  y: 1250, c: "#4ac0e0", bg: "#1f4a58" },
@@ -83,6 +84,7 @@ const tickAll = () => { for (const f of [...tickerFns]) f(); };
 
 // the ground layer goes between the world and the tokens (in Foundry, a sprite below the tokens does this)
 E3D.setGroundHost(el => { el.style.position = "absolute"; el.style.zIndex = "auto"; board.insertBefore(el, tokenLayer); return null; });
+E3D.setModelBase(new URL("../module/assets/models", import.meta.url));
 E3D.preload(["hammer", "tide", "rapier", "staff", "rocket", "fist_real"]);
 
 /* ---------------- errors (the CLI fails on any) ---------------- */
@@ -109,8 +111,12 @@ function frame(data) {
   const ps = pointsOf(data);
   if (!ps.length) return;
   const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
-  const span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * innerWidth / innerHeight, 300);
-  look((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, Math.min(2.4, innerWidth / (span + 700)));
+  // the visible area: left of the panel when it sits on the right (wide screens), the whole window otherwise
+  const panel = document.getElementById("panel").getBoundingClientRect();
+  const side = panel.width && panel.height > innerHeight / 2 ? panel.width + 24 : 0, W = innerWidth - side;
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...ys) - Math.min(...ys)) * W / innerHeight, 300);
+  const zoom = Math.min(2.4, W / (span + 700));
+  look((Math.min(...xs) + Math.max(...xs)) / 2 + side / 2 / zoom, (Math.min(...ys) + Math.max(...ys)) / 2, zoom);
 }
 
 async function play(id, demo = 0, { camera = true } = {}) {
@@ -128,18 +134,20 @@ async function play(id, demo = 0, { camera = true } = {}) {
 }
 function clear() { for (const h of running.values()) h?.end?.(); running.clear(); E3D.teardown(); }
 
-/** How much each 3D layer draws right now: the share of pixels with anything on them (0..1), per layer. */
+/**
+ * How much each 3D layer draws right now: the share of pixels with anything on them (0..1), per layer. Reads the
+ * WebGL buffer itself (readPixels, in the same task as the render): additive light is premultiplied colour with zero
+ * alpha, which a 2D canvas may drop on readback.
+ */
 function coverage() {
-  const E = E3D.getEngine(), probe = Object.assign(document.createElement("canvas"), { width: 160, height: 100 }), g = probe.getContext("2d", { willReadFrequently: true });
-  const out = {};
+  const E = E3D.getEngine(), out = {};
   for (const [k, L] of Object.entries(E.layers)) {
-    L.renderer.render(L.scene, E.camera);   // read in the same task as the render (no preserveDrawingBuffer)
-    g.clearRect(0, 0, 160, 100); g.drawImage(L.el, 0, 0, 160, 100);
-    const d = g.getImageData(0, 0, 160, 100).data;
-    // any channel: additive light is premultiplied colour with zero alpha (it composites as pure added light)
+    L.renderer.render(L.scene, E.camera);
+    const gl = L.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     let n = 0;
-    for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2], d[i + 3]) > 8) n++;
-    out[k] = n / (160 * 100);
+    for (let i = 0; i < px.length; i += 16) if (Math.max(px[i], px[i + 1], px[i + 2], px[i + 3]) > 8) n++;   // every 4th pixel
+    out[k] = n / (w * h / 4);
   }
   return out;
 }

@@ -1,5 +1,5 @@
 /** Tiny procedural geometries (domes, boxes), in move space. */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 import { TAU } from "./math.js";
 
 export function geometry(pos, nrm, idx) {

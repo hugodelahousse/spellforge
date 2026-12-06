@@ -28,7 +28,7 @@ export async function build({ opt, log }) {
   // stamp relative imports, rename the entry
   const stamp = (src) => src.replace(/((?:import|export)\s[^'"]*?from\s*|import\s*\(\s*|import\s+)(["'])(\.{1,2}\/[^"'?]+\.js)\2/g, (_, a, q, p) => `${a}${q}${p}?v=${version}${q}`);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-  for (const f of walk(path.join(stage, 'scripts'))) if (f.endsWith('.js') && !f.includes(`${path.sep}vendor${path.sep}`)) fs.writeFileSync(f, stamp(fs.readFileSync(f, 'utf8')));
+  for (const f of walk(path.join(stage, 'scripts'))) if (f.endsWith('.js')) fs.writeFileSync(f, stamp(fs.readFileSync(f, 'utf8')));
   const entry = `scripts/main-${version}.js`;
   fs.renameSync(path.join(stage, 'scripts/main.js'), path.join(stage, entry));
 

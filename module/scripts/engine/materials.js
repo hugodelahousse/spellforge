@@ -1,5 +1,5 @@
 /** Shared materials. Effect-specific ones (the fist's) live with their effect. */
-import * as THREE from "../vendor/three-lite.js";
+import * as THREE from "./three.js";
 
 /**
  * Spectral ghost: additive light, brightest at grazing angles (rim), faint through the middle.

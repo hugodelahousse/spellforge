@@ -1,12 +1,27 @@
 # Spellforge
 
 Spells, weapon attacks and abilities in live 3D for [Foundry VTT](https://foundryvtt.com) and the dnd5e system.
-Spectral weapons swung through real choreography, fireballs that change with their element, eldritch volleys, auras
-that follow concentration, ground marks that sit under the tokens. Everything is drawn live with three.js: no JB2A, no
-Sequencer, no other module needed.
+Everything is drawn live with three.js, on top of the map, for everyone at the table: no JB2A, no Sequencer.
 
-It plays automatically when an item is used or attacks, for everyone viewing the scene, and is aware of hits and
-misses. Lasting spells (Wall of Force, Spirit Guardians, Hex…) last exactly as long as the caster's concentration.
+**[▶ Try every effect in your browser](https://hugodelahousse.github.io/spellforge/)**: the module's real code
+running on a stand-in for Foundry's canvas.
+
+<table>
+<tr>
+<td><img src="media/eldritch-blast.webp" alt="Eldritch Blast: three beams of starlight force punching through a target" width="100%"><br><b>Eldritch Blast</b>: a volley, one beam per cantrip tier</td>
+<td><img src="media/fireball.webp" alt="Fireball: a billowing blast leaving charred ground and embers" width="100%"><br><b>Fireball</b>: burns out from inside, leaves scorched ground</td>
+<td><img src="media/fireball-thunder.webp" alt="Fireball as thunder: pressure rings and cracked ground" width="100%"><br><b>…as thunder</b>: each damage type its own blast</td>
+</tr>
+<tr>
+<td><img src="media/holy-avenger.webp" alt="A spectral golden warhammer brought down overhead onto a foe" width="100%"><br><b>Spectral weapons</b>: real choreography, three moves each</td>
+<td><img src="media/lunar-rapier.webp" alt="A starlight rapier slashing, leaving a trail of stars" width="100%"><br><b>Lunar Rapier</b>: a blade of starlight, a star bursting on the hit</td>
+<td><img src="media/spirit-guardians.webp" alt="Glowing books flying in a circle around the caster" width="100%"><br><b>Spirit Guardians</b>: lasts as long as concentration</td>
+</tr>
+</table>
+
+It plays automatically when an item is used or attacks, aware of hits and misses, for everyone viewing the scene.
+Lasting spells (Wall of Force, Spirit Guardians, Hex…) last exactly as long as the caster's concentration. Ground
+marks sit under the tokens; light and weapons above them.
 
 ## Install
 
@@ -17,7 +32,8 @@ world:
 https://github.com/hugodelahousse/spellforge/releases/latest/download/module.json
 ```
 
-Requires Foundry v13 or later and dnd5e 5.x. Updates arrive through Foundry's normal module updates.
+Requires Foundry v13 or later and dnd5e 5.x. Updates arrive through Foundry's normal module updates. three.js
+loads from the jsDelivr CDN, so clients need internet access.
 
 ## What it animates
 
@@ -43,10 +59,11 @@ binding without rolling.
 
 ```bash
 bun install
-bun sf serve                       # the lab: every effect's demos as buttons, freeze / step / slow motion
+bun sf serve                       # the lab locally (the online preview, with live reload)
 bun sf new moon-beam --kind burst  # a new effect from a template (projectile, burst, target, aura, weapon)
 bun sf film fireball:cold          # an effect over time, as one contact sheet
 bun sf test                        # every demo played headless: errors, blank effects, leaks, bindings
+bun sf clip fireball:fire --out media/fireball.webp   # the clips above
 ```
 
 An effect is one file in `module/scripts/effects/` that calls `defineEffect(id, play, { demos })`. The authoring kit
@@ -61,5 +78,5 @@ from an item, add a line to `module/scripts/foundry/moves.js` with a binding hel
 
 ## Licence
 
-MIT (see [LICENSE](LICENSE)). Bundles three.js (MIT); the fist model comes from Blender Studio's CC0 Human Base
-Meshes. See [module/THIRD-PARTY-NOTICES.txt](module/THIRD-PARTY-NOTICES.txt).
+MIT (see [LICENSE](LICENSE)). Uses three.js (MIT) from its CDN; the fist model comes from Blender Studio's CC0
+Human Base Meshes. See [module/THIRD-PARTY-NOTICES.txt](module/THIRD-PARTY-NOTICES.txt).

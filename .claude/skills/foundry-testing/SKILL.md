@@ -38,8 +38,9 @@ Drive the browser (Playwright, or the preview tools) on `FOUNDRY_URL`. From a ga
    `fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'installPackage', type: 'module', manifest }) })`.
    Foundry skips a manifest whose version it already has: releases are date-versioned, so a new one always installs.
 3. **Launch:** same endpoint, `{ action: 'launchWorld', world: FOUNDRY_WORLD }`, then go to `/join`.
-4. **Join:** `/join` has a `select[name=userid]`; post `{ action: 'join', userid, password }` to `/join`, then load
-   `/game`.
+4. **Join:** `/join` has a `select[name=userId]` (v14; `userid` on older versions); post
+   `{ action: 'join', userId, password }` to `/join` (a 401 `ErrorUserDoesNotExist` means the key name is wrong),
+   then load `/game`.
 5. **Enable once per world:** `game.settings.set('core', 'moduleConfiguration', { ...game.settings.get('core', 'moduleConfiguration'), spellforge: true })`, then reload.
    If an older module plays the same effects (`sacador-fx`), disable it in the same call so nothing plays twice.
 
