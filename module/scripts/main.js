@@ -14,7 +14,7 @@ import { preload, teardown } from "./engine/engine.js";
 import { EFFECTS } from "./effects/registry.js";
 import { WEAPONS } from "./effects/weapons.js";
 import { MODULE, log, norm, tokenFor, targets, isHit, reachOf, nearestEnemy, frontPoint } from "./foundry/context.js";
-import { play, listen } from "./foundry/socket.js";
+import { play, listen, turnChanged } from "./foundry/socket.js";
 import { MOVES, moveFor } from "./foundry/moves.js";
 import * as Lasting from "./foundry/lasting.js";
 import * as Fireworks from "./foundry/fireworks.js";
@@ -35,7 +35,10 @@ Hooks.once("ready", () => {
 for (const hook of ["updateItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "createToken", "deleteToken", "updateActor"])
   Hooks.on(hook, () => { Fireworks.schedule(); Lasting.schedule(); });
 Hooks.on("canvasReady", () => { Fireworks.reconcile(); Lasting.reconcile(); });
-Hooks.on("canvasTearDown", () => { Lasting.reset(); Fireworks.reset(); teardown(); });
+Hooks.on("canvasTearDown", () => { Lasting.reset(); Fireworks.reset(); turnChanged(); teardown(); });
+// "until the start of your next turn" (Shield): ends when the combat reaches that token, or when the combat ends
+Hooks.on("updateCombat", (combat, change) => { if ("turn" in change || "round" in change) turnChanged(combat); });
+Hooks.on("deleteCombat", () => turnChanged());
 
 // Spells and features: when used
 Hooks.on("dnd5e.postUseActivity", (activity, usageConfig, results) => {

@@ -37,6 +37,21 @@ feedback.
 - **Fenwick** (wizard): Fireball stays fire by default (he changes element at the table by saying so). Festive
   Fireworks: purple-leaning, but multicoloured bursts.
 
+- **Fenwick's spell batch** (Dec 2026, first pass on 12 spells; the table had described none of them):
+  - Kept on first look: Chain Lightning, Delayed Blast Fireball, Gravity Sinkhole and Fissure, Silvery Barbs (once
+    the d20 was big enough to read at map zoom: a joke that's too small to see is lost).
+  - **Shield:** "we won't really know where we're blocking from", and it lasts until his next turn. So no
+    directional pane: a ward all round him, lasting, ended at the start of his next turn.
+  - **Globe of Invulnerability:** the lattice should be faintly visible and pulsing; "remove a bit of the soap bubble
+    effect" (no rainbow film, no specular highlight blob).
+  - **Fire Bolt** "lasts too long": a cantrip's aftermath is short (about a second).
+  - **Scorching Ray** has more rays when upcast: one cast plays the whole volley.
+  - **Pulse Wave:** "edges a bit too clear cut, and the arcs a bit too clean". Break up geometric shapes with noise,
+    ragged crests and soft falloff.
+  - **Wall of Fire:** show the damaging side, and "fix the edge" (no hard or clipped edges).
+- **Get the rules right in the look:** the duration (until next turn, concentration), which side hurts, upcast
+  counts. The user notices when an effect contradicts how the spell plays.
+
 ## Demos and tests
 
 - Never aim demos at a friendly NPC the user likes (in their world: Queen Clara). The lab's roles are generic: aim at

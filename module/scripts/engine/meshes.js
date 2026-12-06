@@ -344,6 +344,22 @@ function custom(frag, { additive = true, uniforms = {}, life = 1, seed = Math.ra
   });
 }
 
+/**
+ * An effect's own shader mesh: a unit quad (XY plane, uvs 0..1, scale/rotate/position it yourself) running
+ * `frag`, a full GLSL `void main() { … gl_FragColor = …; }` with the shared helpers (vUv, uT, uLife, uFade, uSeed,
+ * uColor, uColor2, hash, noise, fbm, vborder, seg, zig, life()). additive: light (default) or premultiplied "over".
+ * ground: true draws it in the ground layer under the tokens; air: true above them, normally blended.
+ * Extra uniforms in `uniforms`; drive them from the effect's tick through mesh.material.uniforms.
+ */
+export function shaderQuad(frag, { additive = true, ground = false, air = false, uniforms = {}, life = 1e9, color = 0xffffff, color2 = null } = {}) {
+  const mat = custom(frag, { additive, uniforms, life });
+  mat.uniforms.uColor.value.set(color); mat.uniforms.uColor2.value.set(color2 ?? color);
+  const m = new THREE.Mesh(QUAD, mat); m.frustumCulled = false;
+  if (ground) m.userData.ground = true;
+  if (air) m.userData.air = true;
+  return driven(ground ? addLightOnGround(m) : m, life);
+}
+
 /** A standing sheet of force (Wall of Force panel): `length` along +x from the origin, `height` up. */
 export function forceSheet({ length, height = 2, color = 0xa874ff, color2 = 0xe8dcff, life = 1e9 } = {}) {
   const mat = custom(`void main() { float u = vUv.x, v = vUv.y;

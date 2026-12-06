@@ -58,7 +58,8 @@ failed, 2 bad usage, 3 missing setup (`bunx playwright install chromium`).
 
 Give the user the lab to play with: run `bun sf serve` in the background (it listens on `$PORT` / `$HOST`, so it runs
 under portless: `portless spellforge --tailscale bun sf serve`, then give both URLs from `portless list`). Stop it
-when you're done.
+when you're done. Link straight to what you built: `<url>/lab/#<effect>:<demo label>` opens the lab and plays it. The lab
+is searchable and filters by group, and `?` lists its keys.
 
 ## Workflow
 

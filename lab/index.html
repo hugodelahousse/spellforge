@@ -2,14 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spellforge Lab</title>
 <style>
-  :root { --panel: #15131c; --ink: #ece8f6; --muted: #a39cb8; --line: #2c2838; --accent: #b46bff; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0c12; color: var(--ink);
-    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  :root {
+    --bg: #0d0c12; --panel: #14121b; --panel-2: #1b1824; --raise: #231f2e; --ink: #ece8f6; --muted: #9a93ae; --faint: #6c6580;
+    --line: #2a2636; --accent: #b46bff; --accent-ink: #d9bfff; --live: #ffcf6b;
+    --side: 340px; --gutter: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
   /* the stand-in for Foundry's #board: a world div moved by the fake camera */
-  #board { position: fixed; inset: 0; overflow: hidden; cursor: grab;
+  #board { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none;
     background: radial-gradient(ellipse at 40% 35%, #4a4334 0%, #2f2a22 55%, #1c1914 100%); }
   #board.dragging { cursor: grabbing; }
   #world, #tokens { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -17,46 +26,200 @@
     background-image: linear-gradient(#0004 1px, transparent 1px), linear-gradient(90deg, #0004 1px, transparent 1px);
     background-size: 100px 100px; }
   /* role tokens: a disc with a coloured ring and an initial, like a token with a dynamic ring */
-  .token { position: absolute; width: 100px; height: 100px; user-select: none; border-radius: 50%; box-sizing: border-box;
+  .token { position: absolute; width: 100px; height: 100px; user-select: none; border-radius: 50%;
     border: 6px solid var(--c); background: radial-gradient(circle at 35% 30%, #fff3 0, transparent 45%), var(--bg);
     box-shadow: 0 4px 10px #000a, inset 0 0 0 3px #0006; display: grid; place-items: center;
     font: 700 34px/1 ui-serif, Georgia, serif; color: #fffd; text-shadow: 0 2px 3px #000; }
   .token small { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif;
     white-space: nowrap; color: #fff; background: #000b; padding: 1px 6px; border-radius: 4px; }
-  #panel { position: fixed; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px); overflow: auto;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; z-index: 10; box-shadow: 0 8px 30px #0009; }
-  #panel h1 { font-size: 14px; margin: 0 0 2px; }
-  #panel p.sub { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
-  #panel a { color: #c9a6ff; }
-  #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 4px; }
-  .fx { margin: 6px 0 2px; font-weight: 600; font-size: 12px; }
-  .fx em { font-style: normal; color: var(--muted); font-weight: 400; }
-  .row { display: flex; flex-wrap: wrap; gap: 5px; }
-  button { background: #231f2e; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  button.on { border-color: var(--accent); background: #3a2a55; }
-  label { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-top: 6px; }
-  input[type=range] { flex: 1; }
-  #status { margin-top: 10px; color: var(--muted); font-size: 12px; min-height: 1.3em; }
-  body.bare #panel { display: none; }
-  @media (max-width: 600px) { #panel { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 45%; } }
+  body.bare #book, body.bare #bar { display: none; }
+
+  /* ---------- the spellbook: every effect, searchable ---------- */
+  #book { position: fixed; z-index: 10; top: var(--gutter); left: var(--gutter); bottom: var(--gutter); width: var(--side);
+    display: flex; flex-direction: column; background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(10px);
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 40px #000a; overflow: hidden; }
+  #book header { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+  .brand { display: flex; align-items: baseline; gap: 8px; }
+  .brand h1 { margin: 0; font: 600 17px/1 ui-serif, Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+  .brand span { color: var(--faint); font-size: 12px; }
+  .brand a { margin-left: auto; color: var(--muted); font-size: 12px; text-decoration: none; }
+  .brand a:hover { color: var(--accent-ink); }
+  .search { position: relative; }
+  .search svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 14px; height: 14px; color: var(--faint); pointer-events: none; }
+  .search input { width: 100%; padding: 8px 34px 8px 31px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; outline: none; }
+  .search input:focus { border-color: var(--accent); }
+  .search kbd { position: absolute; right: 8px; top: 50%; translate: 0 -50%; }
+  kbd { font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--panel-2); }
+  #groups { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  #groups::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 4px 10px; color: var(--muted); white-space: nowrap; }
+  .chip b { font-weight: 600; color: var(--faint); margin-left: 4px; }
+  .chip:hover { color: var(--ink); }
+  .chip[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: #2d2240; }
+  .chip[aria-pressed="true"] b { color: var(--accent-ink); }
+
+  #list { flex: 1; overflow-y: auto; padding: 4px 0 12px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .group-h { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    padding: 10px 14px 6px; border: 0; background: linear-gradient(var(--panel) 75%, transparent);
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .group-h b { color: var(--faint); font-weight: 500; }
+  .group-h svg { width: 10px; height: 10px; margin-left: auto; color: var(--faint); transition: rotate .15s; }
+  .group.closed .group-h svg { rotate: -90deg; }
+  .group.closed .fx { display: none; }
+  .fx { margin: 0 8px; padding: 7px 8px; border-radius: 8px; display: grid; gap: 6px; border: 1px solid transparent; }
+  .fx:hover { background: var(--panel-2); }
+  .fx.cur { border-color: var(--line); background: var(--panel-2); }
+  .fx-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fx-play { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; padding: 0; border: 0; background: none; text-align: left; }
+  .fx-play .t { flex: 0 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fx-play .id { flex: 0 100 auto; min-width: 0; color: var(--faint); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fx-play:hover .t { color: var(--accent-ink); }
+  .glyph { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; background: var(--raise); color: var(--muted); }
+  .glyph svg { width: 10px; height: 10px; }
+  .fx-play:hover .glyph { background: var(--accent); color: #fff; }
+  .tag { flex: none; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--faint);
+    border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  .demos { display: flex; flex-wrap: wrap; gap: 5px; padding-left: 30px; }
+  .demo { border: 1px solid var(--line); background: var(--raise); border-radius: 6px; padding: 3px 8px; font-size: 12px; color: var(--ink); }
+  .demo:hover { border-color: var(--accent); }
+  .demo.on, .fx-play.on .glyph { border-color: var(--live); background: #3a3020; color: var(--live); box-shadow: 0 0 0 3px #ffcf6b1a; }
+  .demo.on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--live); margin-right: 6px; vertical-align: 1px; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  mark { background: none; color: var(--accent-ink); }
+  #empty { padding: 24px 16px; color: var(--muted); text-align: center; display: none; }
+  #book footer { padding: 8px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  #book footer span { white-space: nowrap; }
+
+  /* ---------- the transport bar: time, camera, what's running ---------- */
+  #bar { position: fixed; z-index: 11; left: calc(var(--side) + var(--gutter) * 2); right: var(--gutter); bottom: var(--gutter);
+    display: flex; justify-content: center; pointer-events: none; }
+  .bar { pointer-events: auto; display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
+  #running { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #running:empty { display: none; }
+  .live { display: flex; align-items: center; gap: 6px; border: 1px solid #5a4a2a; background: #241e14e6; color: var(--live);
+    border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; backdrop-filter: blur(8px); }
+  .live button { border: 0; background: #ffcf6b22; color: var(--live); width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+  .live button:hover { background: #ffcf6b44; }
+  .live svg { width: 8px; height: 8px; }
+  .controls { display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 94%, transparent);
+    backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: 0 10px 40px #000a; overflow-x: auto; scrollbar-width: none; }
+  .controls::-webkit-scrollbar { display: none; }
+  .now { padding: 0 10px 0 6px; min-width: 150px; max-width: 240px; display: grid; line-height: 1.2; }
+  .now small { color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+  .now span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ib { flex: none; height: 32px; min-width: 32px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); }
+  .ib:hover { background: var(--raise); }
+  .ib svg { width: 14px; height: 14px; }
+  .ib[aria-pressed="true"] { background: #2d2240; border-color: var(--accent); color: var(--accent-ink); }
+  .ib:disabled { opacity: .35; cursor: default; background: transparent; }
+  .sep { flex: none; width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  .seg { flex: none; display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: none; border-radius: 6px; padding: 4px 7px; color: var(--muted); font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
+  #zoomv { min-width: 38px; text-align: center; color: var(--muted); font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .label-sm { color: var(--muted); font-size: 12px; }
+
+  /* ---------- the help sheet ---------- */
+  #help { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: #0008; }
+  #help.open { display: grid; }
+  #help .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; width: min(380px, calc(100% - 32px)); box-shadow: 0 20px 60px #000c; }
+  #help h2 { margin: 0 0 10px; font: 600 15px ui-serif, Georgia, serif; }
+  #help dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; }
+  #help dt { text-align: right; } #help dd { margin: 0; color: var(--muted); }
+  #help p { color: var(--faint); font-size: 12px; margin: 12px 0 0; }
+
+  /* the sheet toggle and the one-button speed exist on phones only */
+  #sheet, #speedc { display: none; }
+  #speedc { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; min-width: 40px; }
+
+  /* ---------- phones: the book is a bottom sheet over the transport bar ---------- */
+  @media (max-width: 760px) {
+    :root { --gutter: 8px; }
+    #book { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: min(62vh, 560px); border-radius: 16px 16px 0 0;
+      border-bottom: 0; padding-bottom: calc(64px + env(safe-area-inset-bottom)); transition: translate .25s ease; }
+    body:not(.sheet-open) #book { translate: 0 100%; }
+    #book footer { display: none; }
+    #bar { left: var(--gutter); right: var(--gutter); bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); }
+    .bar { width: 100%; }
+    .controls { width: 100%; }
+    .now { min-width: 0; flex: 1; padding: 0 4px; }
+    #sheet, #speedc { display: inline-flex; }
+    #speed { display: none; }
+    #running { justify-content: flex-start; }
+    .hide-sm { display: none !important; }
+    .fx { padding: 9px 8px; }
+    .demo { padding: 6px 10px; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
 <!-- the world (grid), then the engine's ground layer (inserted by lab.js), then the tokens: like Foundry, ground marks sit under tokens -->
 <div id="board"><div id="world"></div><div id="tokens"></div></div>
-<aside id="panel">
-  <h1>Spellforge lab</h1>
-  <p class="sub">Live 3D spell and weapon effects for Foundry VTT, running the module's real code on a stand-in for
-    Foundry's canvas. Drag to pan, wheel to zoom; lasting effects toggle.
-    <a href="https://github.com/hugodelahousse/spellforge">GitHub &amp; install</a></p>
-  <div class="row"><button id="clear">Clear all</button><button id="freeze">Freeze</button><button id="step">Step 1/30 s</button></div>
-  <label>speed <input type="range" id="speed" min="0.1" max="1" step="0.05" value="1"><span id="speedv">1×</span></label>
-  <label>zoom <input type="range" id="zoom" min="0.25" max="3" step="0.05" value="1.6"><span id="zoomv">1.6</span></label>
-  <label><input type="checkbox" id="autocam" checked> frame each effect</label>
-  <div id="status"></div>
-  <div id="effects"></div>
+
+<aside id="book" aria-label="Effects">
+  <header>
+    <div class="brand"><h1>Spellforge</h1><span>lab</span>
+      <a href="https://github.com/hugodelahousse/spellforge" target="_blank" rel="noopener">GitHub &amp; install ↗</a></div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+      <input id="q" type="search" placeholder="Search effects, demos, groups…" autocomplete="off" spellcheck="false" aria-label="Search effects">
+      <kbd class="hide-sm">/</kbd>
+    </label>
+    <div id="groups" role="toolbar" aria-label="Groups"></div>
+  </header>
+  <div id="list"></div>
+  <div id="empty">No effect matches.</div>
+  <footer><span><kbd>/</kbd> search</span><span><kbd>↑</kbd><kbd>↓</kbd> pick</span><span><kbd>↵</kbd> play</span><span><kbd>space</kbd> freeze</span><span><kbd>?</kbd> all keys</span></footer>
 </aside>
+
+<div id="bar"><div class="bar">
+  <div id="running" aria-label="Running lasting effects"></div>
+  <div class="controls">
+    <button class="ib" id="sheet" title="Effects" aria-label="Effects">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4h12M2 8h12M2 12h8"/></svg></button>
+    <div class="now"><small id="nowk">Ready</small><span id="now">Pick an effect</span></div>
+    <button class="ib" id="replay" title="Replay (R)" aria-label="Replay" disabled>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/></svg></button>
+    <button class="ib" id="freeze" title="Freeze (space)" aria-label="Freeze" aria-pressed="false">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg></button>
+    <button class="ib" id="step" title="Step 1/30 s (.)" aria-label="Step one frame">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3.5v9l6-4.5z"/><rect x="11" y="3" width="2" height="10" rx="1"/></svg></button>
+    <div class="seg" id="speed" role="group" aria-label="Speed">
+      <button data-v="0.1">.1×</button><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1" aria-pressed="true">1×</button></div>
+    <button class="ib" id="speedc" title="Speed" aria-label="Speed">1×</button>
+    <span class="sep hide-sm"></span>
+    <button class="ib hide-sm" id="zout" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10"/></svg></button>
+    <span id="zoomv" class="hide-sm">1.60</span>
+    <button class="ib hide-sm" id="zin" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M8 3v10"/></svg></button>
+    <button class="ib" id="autocam" title="Frame each effect (F)" aria-label="Frame each effect" aria-pressed="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><circle cx="8" cy="8" r="2"/></svg></button>
+    <span class="sep hide-sm"></span>
+    <button class="ib" id="clear" title="Clear all (Esc)" aria-label="Clear all">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/></svg><span class="label-sm hide-sm">Clear</span></button>
+    <button class="ib hide-sm" id="helpb" title="Keyboard (?)" aria-label="Keyboard shortcuts">?</button>
+  </div>
+</div></div>
+
+<div id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="card">
+  <h2>Keys</h2>
+  <dl>
+    <dt><kbd>/</kbd></dt><dd>search</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>pick an effect</dd>
+    <dt><kbd>↵</kbd></dt><dd>play it (its first demo); <kbd>1</kbd>–<kbd>9</kbd> play its other demos</dd>
+    <dt><kbd>R</kbd></dt><dd>replay the last demo</dd>
+    <dt><kbd>space</kbd></dt><dd>freeze / unfreeze time</dd>
+    <dt><kbd>.</kbd></dt><dd>step one frame (1/30 s)</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>slower / faster</dd>
+    <dt><kbd>−</kbd> <kbd>+</kbd></dt><dd>zoom</dd>
+    <dt><kbd>F</kbd></dt><dd>frame each effect on / off</dd>
+    <dt><kbd>Esc</kbd></dt><dd>clear everything</dd>
+  </dl>
+  <p>Drag to pan, wheel or pinch to zoom. Lasting effects run until you play them again or end them from the bar. Links
+    like <code>#fireball:cold</code> play a demo on load.</p>
+</div></div>
 <script type="module" src="lab.js"></script>
 </body>
 </html>

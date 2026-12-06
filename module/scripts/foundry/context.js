@@ -99,4 +99,11 @@ export function levelOf(actor) {
   return Number(d.level ?? d.spellLevel ?? d.cr) || 1;
 }
 
+/** The slot level a spell was cast at: its base level (from the actor's own copy of the item, which upcasting never
+ *  changes) plus the levels it was scaled up by (dnd5e's flags.dnd5e.scaling on the cast copy). */
+export function castLevelOf(activity) {
+  const item = activity?.item, base = item?.actor?.items.get(item.id) ?? item;
+  return (Number(base?.system?.level) || 1) + (Number(item?.getFlag?.("dnd5e", "scaling")) || 0);
+}
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));

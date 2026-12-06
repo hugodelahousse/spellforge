@@ -16,11 +16,12 @@ export const refAll = data => Object.fromEntries(Object.entries(data).map(([k, v
 
 /**
  * Play `effect` (an id from the registry) for everyone. data: what the effect takes (tokens may be passed as
- * placeables). ttl: end a lasting effect after that many seconds.
+ * placeables). ttl: end a lasting effect after that many seconds. untilTurnOf: a token; end the lasting effect when
+ * its next turn starts in the combat ("until the start of your next turn"), or after `ttl` outside combat.
  */
-export function play(effect, data = {}, { ttl = 0 } = {}) {
+export function play(effect, data = {}, { ttl = 0, untilTurnOf = null } = {}) {
   if (!EFFECTS.has(effect)) throw new Error(`${MODULE} | no effect "${effect}"`);
-  const msg = { effect, data: refAll(data), ttl, scene: canvas.scene?.id };
+  const msg = { effect, data: refAll(data), ttl, untilTurn: untilTurnOf?.id ?? null, scene: canvas.scene?.id };
   game.socket.emit(SOCKET, msg);
   return receive(msg);
 }
@@ -42,8 +43,24 @@ export function playLocal(effect, data, ttl = 0) {
 
 export function receive(msg) {
   if (!canvas.ready || msg.scene !== canvas.scene?.id) return null;
-  try { return playLocal(msg.effect, msg.data, msg.ttl); }
+  try {
+    const inCombat = msg.untilTurn && game.combat?.combatants.some(c => c.tokenId === msg.untilTurn);
+    const handle = playLocal(msg.effect, msg.data, inCombat ? 0 : msg.ttl);
+    if (inCombat && handle?.end) untilTurn.push({ tokenId: msg.untilTurn, handle });
+    return handle;
+  }
   catch (err) { console.error(`${MODULE} | effect ${msg.effect} failed`, err); return null; }
+}
+
+/** Lasting effects that end when a token's next turn starts (play's untilTurnOf), on this client. */
+let untilTurn = [];
+/** The combat moved on: end those whose token's turn it now is (or all of them when the combat is gone). */
+export function turnChanged(combat = null) {
+  const now = combat?.combatant?.tokenId;
+  untilTurn = untilTurn.filter(({ tokenId, handle }) => {
+    if (combat && tokenId !== now) return true;
+    handle.end(); return false;
+  });
 }
 
 export const listen = () => game.socket.on(SOCKET, receive);

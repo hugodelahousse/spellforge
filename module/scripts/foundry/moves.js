@@ -1,6 +1,7 @@
 /**
  * Which items fire which effects. Keys are item names, lower-case; an item matches its exact name first, then any
- * name containing a key ("Crashing Tide (Warhammer)" → "crashing tide"). Nothing happens for items not listed.
+ * name containing a key ("Crashing Tide (Warhammer)" → "crashing tide") unless it is in EXACT. Nothing
+ * happens for items not listed.
  *
  *   attack  fires once per attack roll, per target, hit/miss aware (weapons, attack spells)
  *   use     fires when the item is used (spells, features); for an item with `attack` too, only non-attack uses
@@ -9,31 +10,38 @@
  * same context: { token, activity, results, target, hit, roll, targets }.
  */
 import { weapon, projectile, onTargets, atTemplate, onSelf, aura, concentration } from "./bindings.js";
-import { centerOf, frontPoint, targetsOr, templatesOf, templateEnd, isHit, missPoint, damageTypeOf, levelOf, nearestEnemy, reachOf, xy, sleep, norm } from "./context.js";
+import { centerOf, frontPoint, targetsOr, templatesOf, templateEnd, isHit, missPoint, damageTypeOf, levelOf, castLevelOf, nearestEnemy, reachOf, xy, sleep, norm } from "./context.js";
 import { pickPoint, snappedCentre } from "./picker.js";
 import { play } from "./socket.js";
 import { beamCount } from "../effects/eldritch-blast.js";
+import { rayCount } from "../effects/scorching-ray.js";
 
 const tag = (fn, effects) => Object.assign(fn, { effects });
 
-/** Eldritch Blast: one volley per cast, a beam per cantrip tier, shared out over the targets. The rolled attack decides
- *  the first beam; players who roll each beam separately still get one volley (6 s dedupe), not one per roll. */
-const blastAt = new Map();
-const eldritchVolley = tag(({ token, activity, roll }) => {
-  const now = Date.now();
-  if (now - (blastAt.get(token.id) ?? 0) < 6000) return;
-  blastAt.set(token.id, now);
-  let ts = [...game.user.targets];
-  if (!ts.length) { const range = reachOf(activity); ts = [nearestEnemy(token, range) ?? frontPoint(token, Math.min(range, 30))]; }
-  const from = centerOf(token);
-  const beams = Array.from({ length: beamCount(levelOf(token.actor)) }, (_, i) => {
-    const target = ts[i % ts.length], to = centerOf(target);
-    const hit = target.document ? (i === 0 ? isHit(roll, target) : true) : false;
-    return { to: hit ? to : missPoint(from, to), hit };
-  });
-  play("eldritchBlast", { from, beams });
-}, ["eldritchBlast"]);
-eldritchVolley.volley = true;   // fires once per roll, not once per target
+/**
+ * A spell that fires several bolts per cast (Eldritch Blast's beams, Scorching Ray's rays): one volley per cast, the
+ * bolts shared out over the targets. The rolled attack decides the first bolt; players who roll each bolt separately
+ * still get one volley (6 s dedupe per caster and spell), not one per roll. Plays effect with { from, [key]: [{ to, hit }] }.
+ */
+function volley(effect, key, countOf) {
+  const firedAt = new Map();
+  return Object.assign(tag(ctx => {
+    const { token, activity, roll } = ctx, now = Date.now();
+    if (now - (firedAt.get(token.id) ?? 0) < 6000) return;
+    firedAt.set(token.id, now);
+    let ts = [...game.user.targets];
+    if (!ts.length) { const range = reachOf(activity); ts = [nearestEnemy(token, range) ?? frontPoint(token, Math.min(range, 30))]; }
+    const from = centerOf(token);
+    const bolts = Array.from({ length: countOf(ctx) }, (_, i) => {
+      const target = ts[i % ts.length], to = centerOf(target);
+      const hit = target.document ? (i === 0 ? isHit(roll, target) : true) : false;
+      return { to: hit ? to : missPoint(from, to), hit };
+    });
+    play(effect, { from, [key]: bolts });
+  }, [effect]), { volley: true });   // fires once per roll, not once per target
+}
+const eldritchVolley = volley("eldritchBlast", "beams", ({ token }) => beamCount(levelOf(token.actor)));
+const scorchingRay = volley("scorchingRay", "rays", ({ activity }) => rayCount(castLevelOf(activity)));
 
 /** Misty Step: click where to appear, puff out, puff in, and the token is there. */
 const mistyStep = tag(async ({ token }) => {
@@ -67,6 +75,38 @@ const massCureWounds = tag(({ token, results }) => {
   play("massCureWounds", { caster: token, at: t ? xy(t) : centerOf(token), radius: t?.distance || 30, targets: healed(token) });
 }, ["massCureWounds"]);
 
+/** A spell aimed from the caster along its template (a cone or a line): { from, to } at the template's far end; without
+ *  a template, toward the first target or straight ahead. */
+const alongTemplate = (effect, ft) => tag(({ token, results }) => {
+  const t = templatesOf(results)[0];
+  if (t) return play(effect, { from: xy(t), to: templateEnd(t) });
+  const tg = targetsOr(token, ft)[0];
+  play(effect, { from: centerOf(token), to: tg ? centerOf(tg) : frontPoint(token, ft) });
+}, [effect]);
+
+/** Shield: a ward all round the caster (we can't know who attacked) until the start of their next turn; 12 s outside
+ *  combat. */
+const shield = tag(({ token }) => play("shield", { token }, { untilTurnOf: token, ttl: 12 }), ["shield"]);
+
+/** Chain Lightning: one bolt that leaps over every target in turn (the first is the primary). */
+const chainLightning = tag(({ token }) => {
+  const ts = targetsOr(token, 150);
+  play("chainLightning", { from: centerOf(token), targets: ts.length ? ts : [frontPoint(token, 30)] });
+}, ["chainLightning"]);
+
+/** Wall of Fire from its template: a ring for a circle, a line for a line / wall; a line in front without one. */
+const wallOfFire = concentration("wallOfFire", ({ token, results }) => {
+  const t = templatesOf(results)[0];
+  if (!t) return { at: frontPoint(token, 15), to: frontPoint(token, 45) };
+  return t.t === "circle" ? { at: xy(t), radius: t.distance } : { at: xy(t), to: templateEnd(t) };
+});
+
+/** Delayed Blast Fireball: the bead hangs at its template while he concentrates and bursts when that ends. */
+const delayedBlast = concentration("delayedBlastFireball", ({ token, results }) => {
+  const t = templatesOf(results)[0];
+  return { from: centerOf(token), at: t ? xy(t) : centerOf(targetsOr(token, 150)[0] ?? frontPoint(token, 30)), radius: t?.distance || 20 };
+});
+
 const onTarget = (effect, range) => concentration(effect, ({ token }) => { const t = targetsOr(token, range)[0]; return t ? { target: t } : null; });
 
 export const MOVES = {
@@ -74,6 +114,18 @@ export const MOVES = {
   "fireball":          { use: atTemplate("fireball", { more: ({ activity }) => ({ element: damageTypeOf(activity) }) }) },
   "wall of force":     { use: wallOfForce },
   "dispel magic":      { use: onTargets("dispelMagic", { range: 120, fallback: true }) },
+  "fire bolt":         { attack: projectile("fireBolt") },
+  "scorching ray":     { attack: scorchingRay },
+  "wall of fire":      { use: wallOfFire },
+  "delayed blast fireball": { use: delayedBlast },
+  "chain lightning":   { use: chainLightning },
+  "prismatic spray":   { use: alongTemplate("prismaticSpray", 60) },
+  "shield":            { use: shield },   // exact name only (EXACT): not "Shield of Martyrs", not a shield item
+  "silvery barbs":     { use: onTargets("silveryBarbs", { range: 60 }) },
+  "globe of invulnerability": { use: aura("globeOfInvulnerability", { radius: 10 }) },
+  "pulse wave":        { use: alongTemplate("pulseWave", 30) },
+  "gravity sinkhole":  { use: atTemplate("gravitySinkhole", { radius: 20 }) },
+  "gravity fissure":   { use: alongTemplate("gravityFissure", 100) },
 
   // Legoless
   "eldritch blast":    { attack: eldritchVolley },
@@ -109,11 +161,14 @@ export const MOVES = {
   "flame strike":      { use: atTemplate("flameStrike") }
 };
 
+/** Keys that only match an item of exactly that name (too common a word to match inside other names). */
+const EXACT = new Set(["shield"]);
+
 /** The move for an item: exact name first, then a key the name contains. */
 export function moveFor(item) {
   const n = norm(item?.name);
   if (!n) return null;
   if (MOVES[n]) return MOVES[n];
-  const key = Object.keys(MOVES).find(k => n.includes(k));
+  const key = Object.keys(MOVES).find(k => !EXACT.has(k) && n.includes(k));
   return key ? MOVES[key] : null;
 }
