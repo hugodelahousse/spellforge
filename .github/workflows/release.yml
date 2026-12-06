@@ -1,0 +1,45 @@
+# Tests the module, builds it and publishes it as a GitHub release on every push to main that touches it.
+# Installs use https://github.com/hugodelahousse/spellforge/releases/latest/download/module.json as their manifest,
+# so every release reaches Foundry as an update.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'module/**'
+      - 'tools/sf/build.mjs'
+      - '.github/workflows/release.yml'
+  pull_request:
+    paths:
+      - 'module/**'
+      - 'lab/**'
+      - 'tools/**'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      # Playwright's npm package downloads no browser: the lab runs in the runner's preinstalled Chrome (PW_CHANNEL)
+      - run: bun install --frozen-lockfile
+      - name: Test
+        env:
+          PW_CHANNEL: chrome
+        run: bun sf test
+      - name: Build and release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun sf release --target ${{ github.sha }}

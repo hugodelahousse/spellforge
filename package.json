@@ -1,0 +1,17 @@
+{
+  "name": "spellforge",
+  "private": true,
+  "type": "module",
+  "description": "Spells, weapons and abilities in live 3D for Foundry VTT (dnd5e): the module, a lab to design effects in, and a CLI to preview, test and release them.",
+  "bin": { "sf": "tools/sf.mjs" },
+  "scripts": {
+    "sf": "bun tools/sf.mjs",
+    "serve": "bun tools/sf.mjs serve",
+    "test": "bun tools/sf.mjs test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "playwright": "^1.65.2",
+    "three": "0.186.0"
+  }
+}

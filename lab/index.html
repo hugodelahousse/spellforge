@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spellforge Lab</title>
+<style>
+  :root { --panel: #15131c; --ink: #ece8f6; --muted: #a39cb8; --line: #2c2838; --accent: #b46bff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0c12; color: var(--ink);
+    font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* the stand-in for Foundry's #board: a world div moved by the fake camera */
+  #board { position: fixed; inset: 0; overflow: hidden; cursor: grab;
+    background: radial-gradient(ellipse at 40% 35%, #4a4334 0%, #2f2a22 55%, #1c1914 100%); }
+  #board.dragging { cursor: grabbing; }
+  #world, #tokens { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #world { width: 4000px; height: 3000px;
+    background-image: linear-gradient(#0004 1px, transparent 1px), linear-gradient(90deg, #0004 1px, transparent 1px);
+    background-size: 100px 100px; }
+  /* role tokens: a disc with a coloured ring and an initial, like a token with a dynamic ring */
+  .token { position: absolute; width: 100px; height: 100px; user-select: none; border-radius: 50%; box-sizing: border-box;
+    border: 6px solid var(--c); background: radial-gradient(circle at 35% 30%, #fff3 0, transparent 45%), var(--bg);
+    box-shadow: 0 4px 10px #000a, inset 0 0 0 3px #0006; display: grid; place-items: center;
+    font: 700 34px/1 ui-serif, Georgia, serif; color: #fffd; text-shadow: 0 2px 3px #000; }
+  .token small { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font: 600 11px/1.3 ui-sans-serif, system-ui, sans-serif;
+    white-space: nowrap; color: #fff; background: #000b; padding: 1px 6px; border-radius: 4px; }
+  #panel { position: fixed; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px); overflow: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; z-index: 10; box-shadow: 0 8px 30px #0009; }
+  #panel h1 { font-size: 14px; margin: 0 0 2px; }
+  #panel p.sub { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+  #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 4px; }
+  .fx { margin: 6px 0 2px; font-weight: 600; font-size: 12px; }
+  .fx em { font-style: normal; color: var(--muted); font-weight: 400; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button { background: #231f2e; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { border-color: var(--accent); background: #3a2a55; }
+  label { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-top: 6px; }
+  input[type=range] { flex: 1; }
+  #status { margin-top: 10px; color: var(--muted); font-size: 12px; min-height: 1.3em; }
+  body.bare #panel { display: none; }
+  @media (max-width: 600px) { #panel { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; max-height: 45%; } }
+</style>
+</head>
+<body>
+<!-- the world (grid), then the engine's ground layer (inserted by lab.js), then the tokens: like Foundry, ground marks sit under tokens -->
+<div id="board"><div id="world"></div><div id="tokens"></div></div>
+<aside id="panel">
+  <h1>Spellforge lab</h1>
+  <p class="sub">The module's real effects on a fake Foundry camera. Drag to pan, wheel to zoom. Lasting effects toggle.</p>
+  <div class="row"><button id="clear">Clear all</button><button id="freeze">Freeze</button><button id="step">Step 1/30 s</button></div>
+  <label>speed <input type="range" id="speed" min="0.1" max="1" step="0.05" value="1"><span id="speedv">1×</span></label>
+  <label>zoom <input type="range" id="zoom" min="0.4" max="3" step="0.05" value="1.6"><span id="zoomv">1.6</span></label>
+  <label><input type="checkbox" id="autocam" checked> frame each effect</label>
+  <div id="status"></div>
+  <div id="effects"></div>
+</aside>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

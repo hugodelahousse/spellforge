@@ -1,0 +1,109 @@
+/**
+ * Which items fire which effects. Keys are item names, lower-case; an item matches its exact name first, then any
+ * name containing a key ("Crashing Tide (Warhammer)" → "crashing tide"). Nothing happens for items not listed.
+ *
+ *   attack  fires once per attack roll, per target, hit/miss aware (weapons, attack spells)
+ *   use     fires when the item is used (spells, features); for an item with `attack` too, only non-attack uses
+ *
+ * Most lines are a binding helper from bindings.js. A move needing more (a volley, a teleport) is a function of the
+ * same context: { token, activity, results, target, hit, roll, targets }.
+ */
+import { weapon, projectile, onTargets, atTemplate, onSelf, aura, concentration } from "./bindings.js";
+import { centerOf, frontPoint, targetsOr, templatesOf, templateEnd, isHit, missPoint, damageTypeOf, levelOf, nearestEnemy, reachOf, xy, sleep, norm } from "./context.js";
+import { pickPoint, snappedCentre } from "./picker.js";
+import { play } from "./socket.js";
+import { beamCount } from "../effects/eldritch-blast.js";
+
+const tag = (fn, effects) => Object.assign(fn, { effects });
+
+/** Eldritch Blast: one volley per cast, a beam per cantrip tier, shared out over the targets. The rolled attack decides
+ *  the first beam; players who roll each beam separately still get one volley (6 s dedupe), not one per roll. */
+const blastAt = new Map();
+const eldritchVolley = tag(({ token, activity, roll }) => {
+  const now = Date.now();
+  if (now - (blastAt.get(token.id) ?? 0) < 6000) return;
+  blastAt.set(token.id, now);
+  let ts = [...game.user.targets];
+  if (!ts.length) { const range = reachOf(activity); ts = [nearestEnemy(token, range) ?? frontPoint(token, Math.min(range, 30))]; }
+  const from = centerOf(token);
+  const beams = Array.from({ length: beamCount(levelOf(token.actor)) }, (_, i) => {
+    const target = ts[i % ts.length], to = centerOf(target);
+    const hit = target.document ? (i === 0 ? isHit(roll, target) : true) : false;
+    return { to: hit ? to : missPoint(from, to), hit };
+  });
+  play("eldritchBlast", { from, beams });
+}, ["eldritchBlast"]);
+eldritchVolley.volley = true;   // fires once per roll, not once per target
+
+/** Misty Step: click where to appear, puff out, puff in, and the token is there. */
+const mistyStep = tag(async ({ token }) => {
+  const pos = await pickPoint(token, 30, "Misty Step: click where to appear (right-click or Esc to stay).");
+  if (!pos) return;
+  const { dest, centre } = snappedCentre(token, pos);
+  play("mistyStep", { from: centerOf(token), to: centre });
+  await sleep(250);
+  await token.document.update(dest, { animate: false, teleport: true });
+}, ["mistyStep"]);
+
+/** Wall of Force from its template: a dome for a circle, a panel for a line / wall; a dome in front without one. */
+const wallOfForce = concentration("wallOfForce", ({ token, results }) => {
+  const t = templatesOf(results)[0];
+  if (!t) return { at: frontPoint(token, 15), radius: 10, shape: "dome" };
+  return ["ray", "line", "wall", "rect"].includes(t.t) ? { at: xy(t), to: templateEnd(t), shape: "panel" } : { at: xy(t), radius: t.distance, shape: "dome" };
+});
+
+const stormOfRadiance = concentration("stormOfRadiance", ({ token, results }) => {
+  const t = templatesOf(results)[0];
+  return { at: t ? xy(t) : centerOf(targetsOr(token, 120)[0] ?? frontPoint(token, 30)), radius: t?.distance || 10 };
+});
+
+/** Crashing Tide used without an attack: seawater bursts at its template, or around Marxim. */
+const seawater = tag(({ token, results }) => play("seawaterBurst", { at: xy(templatesOf(results)[0] ?? centerOf(token)) }), ["seawaterBurst"]);
+const massHealing = tag(({ token }) => play("massHealing", { caster: token, targets: game.user.targets.size ? [...game.user.targets] : [token] }), ["massHealing"]);
+
+const onTarget = (effect, range) => concentration(effect, ({ token }) => { const t = targetsOr(token, range)[0]; return t ? { target: t } : null; });
+
+export const MOVES = {
+  // Fenwick (Fenwick's Festive Fireworks is handled on its own: foundry/fireworks.js)
+  "fireball":          { use: atTemplate("fireball", { more: ({ activity }) => ({ element: damageTypeOf(activity) }) }) },
+  "wall of force":     { use: wallOfForce },
+
+  // Legoless
+  "eldritch blast":    { attack: eldritchVolley },
+  "hex":               { use: onTarget("hex", 90) },
+  "storm of radiance": { use: stormOfRadiance },
+  "lunar rapier":      { attack: weapon("rapier", { impact: "stars" }) },
+  "misty step":        { use: mistyStep },
+  "suggestion":        { use: onTargets("suggestion", { range: 30 }) },
+
+  // Elandar
+  "quarterstaff":      { attack: weapon("staff", { impact: "force", size: 0.8 }) },
+  "staff of striking": { attack: weapon("staff", { impact: "force", shake: 4, dizzy: true }) },
+  "unarmed strike":    { attack: projectile("unarmedStrike") },
+  "flurry of blows":   { use: onTargets("flurryOfBlows", { as: "to", fallback: true }) },
+  "step of the wind":  { use: onSelf("stepOfTheWind") },
+
+  // Marxim
+  "crashing tide":     { attack: weapon("tide", { impact: "water", shake: 8 }), use: seawater },
+  "holy avenger":      { attack: weapon("hammer", { impact: "radiant", shake: 9 }) },
+  "radiant filigree":  { attack: weapon("hammer", { impact: "radiant", shake: 9 }) },   // "Warhammer of Radiant Filigree"
+  "divine smite":      { use: onTargets("divineSmite", { fallback: true }) },
+  "blinding smite":    { use: onTargets("blindingSmite") },
+  "shining smite":     { use: onTarget("shiningSmite", 5) },
+
+  // Yashid
+  "spirit guardians":  { use: aura("spiritGuardians", { radius: 15 }) },
+  "guiding bolt":      { attack: projectile("guidingBolt") },
+  "sacred flame":      { use: onTargets("sacredFlame", { range: 60, as: "to" }) },
+  "mass healing word": { use: massHealing },
+  "mass cure wounds":  { use: massHealing }
+};
+
+/** The move for an item: exact name first, then a key the name contains. */
+export function moveFor(item) {
+  const n = norm(item?.name);
+  if (!n) return null;
+  if (MOVES[n]) return MOVES[n];
+  const key = Object.keys(MOVES).find(k => n.includes(k));
+  return key ? MOVES[key] : null;
+}
