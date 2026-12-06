@@ -12,6 +12,10 @@ feedback.
 
 ## Effects in general
 
+- **Art direction: prestigious, cinematic, not cartoony** (the user's words: "prestigious rather than cartoony").
+  Think film VFX or a AAA game's spells: real light, fine layered detail, restrained colour, motion with weight. The
+  sculpted cartoon fist was rejected for exactly this. The full brief is under "The bar" in SKILL.md.
+
 - **"the impacts are def all similar. stop with just reskinning shit."** Every effect needs its own primitives and
   motion grammar, tied to how the table described it. Before building, write the one line on what makes it unlike
   the others; review side by side.

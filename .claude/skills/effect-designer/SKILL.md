@@ -14,6 +14,18 @@ same code runs in Foundry, in the lab, and headless in `bun sf`.
 The user rejected every draft that broke one of these; the evidence is in
 [references/lessons.md](references/lessons.md). Read it before your first effect.
 
+- **Cinematic, not cartoon.** The register is high-budget fantasy: film VFX, a AAA game's spell work, a painted
+  book cover. Never a kids' cartoon or a mobile game. Concretely:
+  - *Light behaves like light.* White-hot cores fall off into colour, glow blooms, light spills onto the ground. No
+    flat fills, outlines or cel shading.
+  - *Fine and layered.* Detail at several scales (embers, filaments, dust, smoke, heat shimmer) over a few chunky
+    shapes.
+  - *Restrained colour.* One or two hues, a hot core and dark smoke. Saturation is the accent, not the whole effect.
+    Rainbows only when the spell is about them (fireworks).
+  - *Motion with mass.* Anticipation, inertia, drag, settling. No bouncy squash-and-stretch, wobble or overshoot pops.
+  - *Crafted forms.* Real models and runes, with no icon shapes like five-point stars, hearts, swirls or comic "pow" bursts.
+    The rejected cartoon fist is the cautionary tale.
+  - *Test:* would it sit in a fantasy film's trailer? If it would sit in a Saturday-morning cartoon, rework it.
 - **Its own design, never a recolour.** Before writing code, write one line on what makes this effect unlike the
   others: its shape, its motion (orbit, implode, fall, spread, linger), and what it leaves behind (a ground mark, a
   glow on the target). A flash + radial burst in a new colour is not an effect.

@@ -2,6 +2,8 @@
 
 Spells, weapon attacks and abilities in live 3D for [Foundry VTT](https://foundryvtt.com) and the dnd5e system.
 Everything is drawn live with three.js, on top of the map, for everyone at the table: no JB2A, no Sequencer.
+The look is cinematic high fantasy, not cartoon: real light and glow, fine embers and smoke, restrained colour, and
+motion with weight.
 
 **[▶ Try every effect in your browser](https://hugodelahousse.github.io/spellforge/)**: the module's real code
 running on a stand-in for Foundry's canvas.

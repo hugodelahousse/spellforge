@@ -30,6 +30,8 @@ tools/blender/             the scripts that make assets/models/*.glb
 - **Every effect has at least one demo** (`defineEffect(id, play, { demos })`); the lab, `film` and `test` play them.
 - **Every effect is its own design**: its own shape, motion and what it leaves behind, never a recoloured copy of
   another. See the effect-designer skill.
+- **The look is cinematic, never cartoon**: real light, fine layered detail, restrained colour, motion with weight.
+  See "The bar" in the effect-designer skill.
 - **Every item binding plays effects that exist** (foundry/moves.js; `bun sf test` checks).
 - **Verify with the harness, not by guessing.** `bun sf render`, `film` and `test` run the real module code headless.
   When a bug shows up in Foundry that the lab didn't show, also close the gap in `bun sf test` (tools/sf/checks.mjs).
