@@ -88,7 +88,7 @@ export const MOVES = {
   "holy avenger":      { attack: weapon("hammer", { impact: "radiant", shake: 9 }) },
   "radiant filigree":  { attack: weapon("hammer", { impact: "radiant", shake: 9 }) },   // "Warhammer of Radiant Filigree"
   "divine smite":      { use: onTargets("divineSmite", { fallback: true }) },
-  "blinding smite":    { use: onTargets("blindingSmite") },
+  "blinding smite":    { use: onTarget("blindingSmite", 5) },   // concentration; a save ends the spell (one target)
   "shining smite":     { use: onTarget("shiningSmite", 5) },
 
   // Yashid

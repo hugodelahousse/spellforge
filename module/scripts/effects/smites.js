@@ -2,7 +2,7 @@
  * Marxim's smites, each its own look:
  *   divineSmite    light gathers above the target, then a pillar of white holy fire slams down: a white-out flash, a heavy
  *                  shake, white embers, and "a huge burn mark… that is not healing" seared into the ground (S29)
- *   blindingSmite  a flash of yellow-gold light, then "glowing eyes, but… he cannot see anymore"
+ *   blindingSmite  a flash of yellow-gold light, then "glowing eyes, but… he cannot see anymore" (lasting: blinded until the spell ends)
  *   shiningSmite   the target "starts to shine from its wounds", lit up from inside while he concentrates (lasting)
  */
 import { shake } from "../engine/engine.js";
@@ -45,12 +45,19 @@ export function blindingSmite({ target }) {
   const G = pal(GOLD);
   impact({ kind: "radiant", at: pt(target), size: 0.8 });
   return fx({
-    at: pt(target), follow: target.w ? target : null, cap: 200, duration: 3,
-    tick({ p, t }) {
+    at: pt(target), follow: target.w ? target : null, cap: 200, lasting: true,   // blinded until the spell ends (concentration)
+    tick({ p, t, dt, fade }) {
       if (t < 0.3) return;
-      const glow = 0.7 + 0.3 * Math.sin(t * 8);
-      for (const x of [-0.12, 0.12]) p.emit([x, 0.18, 0.55], [0, 0, 0], G[2], { size: 0.2 * glow, life: 0.05 });   // the eyes
-      if (Math.random() < 0.3) p.emit([rand(-0.15, 0.15), 0.18, 0.55], [0, 0, 0.3], G[0], { size: 0.08, life: 0.4 });
+      const k = Math.min(1, (t - 0.3) / 0.6) * fade;                       // the eyes kindle after the flash
+      const glow = k * (0.85 + 0.15 * Math.sin(t * 2.2));                  // a slow breath, not a flicker
+      const dim = (c, a) => c.map(v => v * a);
+      p.hold([0, 0.16, 0.5], dim(G[0], 0.18 * k), { size: 1.4 });                  // a gold haze over the brow
+      for (const x of [-0.15, 0.15]) {
+        p.hold([x, 0.18, 0.55], dim(G[0], 0.55 * glow), { size: 0.6 * glow });     // bloom
+        p.hold([x, 0.18, 0.56], dim(G[2], glow), { size: 0.22 });                   // white-hot core
+        for (let n = 0; n < rate(6 * k, dt); n++)                                                       // light rising off them like tears
+          p.emit([x + rand(-0.03, 0.03), 0.18, 0.56], [rand(-0.04, 0.04), rand(-0.03, 0.03), rand(0.15, 0.28)], dim(G[1], 0.9), { size: rand(0.09, 0.14), life: rand(0.9, 1.4), drag: 0.6 });
+      }
     }
   });
 }
@@ -70,5 +77,5 @@ export function shiningSmite({ target }) {
 
 const onTarget = [{ args: lab => ({ target: lab.token("target") }) }];
 defineEffect("divineSmite", divineSmite, { title: "Divine Smite", group: "Marxim", demos: onTarget });
-defineEffect("blindingSmite", blindingSmite, { title: "Blinding Smite", group: "Marxim", demos: onTarget });
+defineEffect("blindingSmite", blindingSmite, { title: "Blinding Smite", group: "Marxim", lasting: true, demos: onTarget });
 defineEffect("shiningSmite", shiningSmite, { title: "Shining Smite", group: "Marxim", lasting: true, demos: onTarget });
